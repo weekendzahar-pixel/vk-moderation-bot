@@ -6,7 +6,7 @@ COPY package.json package-lock.json* ./
 RUN npm ci --ignore-scripts
 
 # Исходники и сборка
-COPY . .
+COPY src ./src
 RUN npx next build
 
 # Запуск
