@@ -6,9 +6,8 @@ COPY package.json package-lock.json* ./
 RUN npm ci --ignore-scripts
 
 # Исходники и сборка
-COPY . .
-RUN npx next build
-
+COPY . /app
+RUN ls -la /app && npx next build
 # Запуск
 ENV NODE_ENV=production
 ENV PORT=3000
