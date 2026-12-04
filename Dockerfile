@@ -1,35 +1,16 @@
-# --- Этап 1: Установка зависимостей и сборка ---
-FROM node:20-alpine AS builder
-
+FROM node:22-slim AS base
 WORKDIR /app
 
-# Копируем только файлы зависимостей, чтобы кэшировать слой
+# Зависимости
 COPY package.json package-lock.json* ./
-# Используем npm install, если package-lock.json нет
-RUN if [ -f package-lock.json ]; then npm ci; else npm install; fi
+RUN npm ci --ignore-scripts
 
-# Копируем все остальные файлы
-COPY . .
-
-# Собираем Next.js проект
+# Исходники и сборка
+COPY . /app
 RUN npx next build
 
-# --- Этап 2: Запуск ---
-FROM node:20-alpine AS runner
-
-WORKDIR /app
-
+# Запуск
 ENV NODE_ENV=production
 ENV PORT=3000
-ENV HOSTNAME="0.0.0.0"
-
-# Копируем необходимые файлы из этапа сборки
-COPY --from=builder /app/package.json ./package.json
-COPY --from=builder /app/node_modules ./node_modules
-COPY --from=builder /app/.next ./.next
-COPY --from=builder /app/public ./public
-
 EXPOSE 3000
-
-# Запускаем Next.js
-CMD ["npx", "next", "start"]
+CMD ["npx", "next", "start", "--hostname", "0.0.0.0", "--port", "3000"]
