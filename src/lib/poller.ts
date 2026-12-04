@@ -18,10 +18,6 @@ import {
 
 /**
  * Постоянный Long Poll.
- *
- * Один цикл: ждём события от VK до 25 секунд, обрабатываем их, сохраняем ts
- * и повторяем. Цикл стартует один раз на процесс сервера (см. instrumentation.ts
- * и /api/dashboard), состояние живёт в globalThis, поэтому переживает HMR.
  */
 
 export type PollerMode = "live" | "paused" | "no-token" | "idle";
@@ -76,8 +72,8 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 export async function ensurePollLoop(): Promise<void> {
   const current = state();
   if (current.started) return;
-  // Во время сборки страниц фоновый опрос не нужен.
-  if (process.env.NEXT_PHASE === "phase-production-build") return;
+  
+  // Строка с NEXT_PHASE удалена!
 
   current.started = true;
   void runLoop();
@@ -179,7 +175,6 @@ export async function runPollCycle(options: { wait?: number } = {}): Promise<Cyc
     return { processed: 0, updates: 0, status, skipped: "нет id сообщества" };
   }
 
-  // Кнопки меню /помощь работают через событие message_event — включаем его в Long Poll.
   const holder = state();
   if (!holder.eventsEnsured) {
     const ensured = await ensureMessageEvents(client, groupId);
@@ -209,10 +204,13 @@ export async function runPollCycle(options: { wait?: number } = {}): Promise<Cyc
   }
 
   const result = await pollLongPoll(client, server, key, ts, wait);
+  
+  // ЛОГ ДЛЯ ОТЛАДКИ:
+  console.log("VK UPDATES RECEIVED:", result.updates.length);
+
   let processed = 0;
 
   for (const update of result.updates) {
-    // Нажатие callback-кнопки меню /помощь.
     if (update.type === "message_event") {
       const event = update.object as Record<string, unknown>;
       try {
@@ -243,7 +241,7 @@ export async function runPollCycle(options: { wait?: number } = {}): Promise<Cyc
         payload: update.object as Record<string, unknown>,
       });
     } catch {
-      // логирование не должно ломать цикл
+      //
     }
 
     try {
